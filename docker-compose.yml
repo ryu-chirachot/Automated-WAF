@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  waf:
+    image: owasp/modsecurity-crs:nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx:/etc/nginx:ro
+      - ./modsecurity:/etc/modsecurity.d:ro
+      - ./logs/modsec:/var/log/modsec
+    networks: [waf_net]
+
+  backend:
+    build: ./backend
+    ports:
+      - "8001:8000"
+    networks: [waf_net]
+
+  ml:
+    build: ./ml
+    expose:
+      - "8000"
+    networks: [waf_net]
+
+  postgres:
+    image: postgres:15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [waf_net]
+
+  redis:
+    image: redis:7
+    networks: [waf_net]
+
+networks:
+  waf_net:
+    internal: true
+
+volumes:
+  pgdata:
